@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Вокруг дома",
+  "version": "0.5.0",
+  "description": "Сравнение адресов Москвы, маршрутов и расстояний. Ручной ввод, локальное хранение.",
+  "action": {"default_title":"Сравнить дома","default_popup":"popup.html"},
+  "permissions":["storage"],
+  "host_permissions":["https://overpass-api.de/*"],
+  "content_security_policy":{"extension_pages":"script-src 'self'; object-src 'none'; connect-src https://overpass-api.de"}
+}

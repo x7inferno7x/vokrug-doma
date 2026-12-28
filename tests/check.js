@@ -1,0 +1,72 @@
+'use strict';
+let checks=0;
+function check(value, label) {if(!value)throw Error(label);checks++;}
+check(reference.length===12,'directory');
+check(reference.filter(x=>x.years[0]!==x.years[1]).length===3,'conflicts');
+check(parseAddress('г. Москва, Фрунзенская наб., дом 16 корп. 2').number==='16к2','block');
+check(parseAddress('Фрунзенская набережная, 44 стр. 1').number==='44с1','structure');
+check(parseAddress('3-я Фрунзенская ул., 6').part==='3-я фрунзенская','ordinal');
+for(const s of ['Тверская ул.','Тверская, 12 кв. 3','Тверская 12, 5',' "] ;out; 18','Тверская 12 квартира 7'])check(!parseAddress(s),s);
+let p=defaults(),h={manual:{rail:{value:300},metro:{value:900}}};
+check(evaluate(h,p).state==='yes','equality');
+p.metro.v=10;h.manual.metro.value=601;
+check(evaluate(h,p).state==='no','one second');
+check(display('metro',601)==='10 мин 1 с','format');
+delete h.manual.rail;check(evaluate(h,p).state==='no','failure dominates');
+h.manual.metro.value=600;check(evaluate(h,p).state==='unk','missing value');
+p.rail.on=p.metro.on=false;check(evaluate(h,p).state==='off','all off');
+p.metro.on=true;
+check(evaluate({ref:reference[0]},p).state==='unk','not verified');
+check(evaluate({ref:reference[0]},p,true).state==='yes','reference opt-in');
+check(evaluate({report:{metro:{value:420,exact:false}}},p).state==='unk','approximate entrance');
+check(evaluate({report:{metro:{value:420,exact:true}}},p).state==='yes','found path');
+check(evaluate({report:{metro:{value:660,exact:true}}},p).state==='unk','other routes might exist');
+check(assess({report:{rail:{value:296}}},'rail',{on:true,v:300}).state==='unk','threshold');
+check(assess({report:{rail:{value:213}}},'rail',{on:true,v:300}).state==='no','found obstacle');
+check(segment([0,0],[3,0],[1,8],[5,8]).value===8,'parallel');
+check(segment([0,0],[3,3],[0,3],[3,0]).value===0,'intersection');
+check(segment([0,0],[0,0],[3,4],[3,4]).value===5,'degenerate');
+check(lineType({railway:'rail',tunnel:'yes'})===undefined,'tunnel');
+check(lineType({railway:'rail',service:'yard'})===undefined,'service');
+check(lineType({railway:'tram'})===undefined,'tram');
+const v=(x,y)=>({lat:55.72+y/111320,lon:37.58+x/62800});
+const a=v(0,0),b=v(10,0),c=v(10,10),d=v(0,10);
+const shape=[a,b,c,d,a];
+const ring=joinOuter([{type:'way',role:'outer',geometry:[a,b,c]},{type:'way',role:'outer',geometry:[a,d,c]}]);
+check(ring.length===5,'reversed outer');
+const building={type:'way',id:100,nodes:[1,2,3,4,1],geometry:shape,tags:{'addr:street':'Тестовая улица','addr:housenumber':'16к1',building:'apartments'}};
+check(candidates(parseAddress('Тестовая, 16к2'),[building]).length===0,'wrong block');
+check(candidates(parseAddress('Тестовая, 16'),[building]).length===1,'base number');
+const way=(id,nodes,geometry,tags)=>({id,type:'way',nodes,geometry,tags});
+const home={id:100,outline:shape,entry:1,entries:[{id:1,...a}]};
+const features=[way(9,[1,5,6],[a,v(-100,0),v(-100,-75)],{highway:'footway'}),{type:'node',id:6,tags:{railway:'subway_entrance'}},way(10,[21,22],[v(210,-3),v(210,25)],{railway:'rail'})];
+const facts=calculate(home,features);
+check(Math.abs(facts.rail.value-200)<1,'distance from edge');
+check(Math.abs(facts.metro.length-175)<1 && facts.metro.exact,'network distance');
+check(facts.metro.path.length===3,'geometry');
+check(!calculate(home,[...features,{type:'node',id:5,tags:{access:'private'}}]).metro.value,'blocked route');
+const mock=Array.from({length:14},(_,i)=>({id:i,nodes:[1,2,3,4,1],points:shape.map(projection(a)),tags:{building:'apartments',start_date:i<10?String(1950+i):null}}));
+check(yearsAround(home,mock,mock[0].points).median===1954.5,'median');
+check(yearsAround(home,[...mock,{...mock[11],id:14}],mock[0].points).median===null,'coverage');
+check(yearsAround(home,mock.slice(0,9),mock[0].points).median===null,'small n');
+check(!addressQuery(parseAddress('Москва, Тверская 12')).includes('кв.'),'query');
+check(surroundingsQuery({kind:'relation',id:25}).includes('rel(25)'),'relation');
+
+const pilot=snapshots.homes;
+check(pilot.length===3,'three saved results');
+const testProfile=defaults();
+check(pilot.every(h=>evaluate(h,testProfile).state==='unk'),'unverified starts');
+check(pilot.filter(h=>evaluate(h,testProfile,true).state==='yes').length===1,'metro 15');
+testProfile.metro.on=false;
+check(pilot.every(h=>evaluate(h,testProfile,true).state==='yes'),'rail 300');
+testProfile.rail.v=500;
+check(pilot.filter(h=>evaluate(h,testProfile,true).state==='yes').length===2,'rail 500');
+check(pilot.find(h=>evaluate(h,testProfile,true).state==='no').address.endsWith('52'),'exclude 52');
+for(const home of pilot) {
+  for(const key of ['rail','road','metro','school','park']) {
+    const r=home.report[key];
+    const measured=r.path.slice(1).reduce((acc,p,i)=>acc+Math.sqrt((p[0]-r.path[i][0])**2+(p[1]-r.path[i][1])**2),0);
+    check(linear(key)?Math.abs(r.value-measured)<1e-5:Math.ceil(measured*3.6/4.5)===r.value,home.address+' '+key);
+  }
+}
+(typeof print==='function'?print:console.log)(checks+' checks passed');

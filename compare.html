@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вокруг дома · Москва</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><span class="logo"></span>Вокруг дома</div>
+<nav><button id="export" class="link">Данные</button><button id="about" class="link">Как считаем</button><button id="clear" class="link">Очистить</button></nav></header>
+<main>
+<div class="head"><div><div class="eyebrow">Москва &nbsp; / &nbsp; до трёх адресов</div><h1>Сравнение домов</h1></div><span id="save" role="status">На устройстве</span></div>
+<section class="finder">
+<form id="finder">
+<label for="addr" class="sr">Адрес в Москве без квартиры</label>
+<input id="addr" maxlength="140" autocomplete="off" placeholder="Например, Митинская, 10 к1" required>
+<button class="primary" id="go">Найти дом</button>
+<button type="button" class="soft" id="catalog">Справочник</button>
+</form>
+<div class="privacy">Без номера квартиры. Overpass получит улицу и номер дома. Твои условия остаются на устройстве.</div>
+<div id="suggestions"></div>
+<div id="results" aria-live="polite"></div>
+</section>
+<div class="board">
+<aside><button class="toggleFilters" id="toggleFilters" aria-expanded="false" aria-controls="conditions">Мои условия</button><div id="conditions"><div class="row"><h2>Мои условия</h2><button class="link" id="reset">Сбросить</button></div>
+<div id="filters"></div>
+<div class="mode"><label class="scenario"><input type="checkbox" id="est">Сценарий по карте</label>
+<p class="sub">Доверять расстояниям на карте и оценке пути до метро. Если путь не найден, использовать справочник. Пропуски по подъездам останутся видны.</p></div>
+</div></aside>
+<article>
+<div id="status" aria-live="polite"></div>
+<div class="row viewbar"><b>Окружение</b><div class="switch"><button id="showAll" aria-pressed="true">Все показатели</button><button id="showActive" aria-pressed="false">Мои условия</button></div></div>
+<div id="grid"></div>
+</article>
+</div>
+<footer><span>Вокруг дома · 0.5.0</span><a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">© OpenStreetMap contributors · ODbL</a></footer>
+</main>
+<dialog id="modal" aria-labelledby="caption"><form method="dialog"><button class="close" aria-label="Закрыть">×</button></form><div id="body"></div></dialog>
+<script src="directory.js"></script><script src="snapshot.js"></script><script src="offline.js"></script><script src="addresses.js"></script><script src="engine.js"></script><script src="routes.js"></script><script src="state.js"></script><script src="insights.js"></script><script src="compare.js"></script><script src="search.js"></script><script src="dialogs.js"></script>
+</body></html>
