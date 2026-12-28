@@ -1,0 +1,13 @@
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.log
+__pycache__/
+node_modules/
+dist/
+private/
+Vokrug_Personal*.json
+Vokrug_OSM_Reports*.json
+*.zip
