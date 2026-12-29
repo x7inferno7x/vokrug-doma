@@ -26,6 +26,45 @@ function gapText(data){
   if(Math.max(...gaps)===0)return 'Связь с дорожкой не подтверждена';
   return 'Не учтён подход '+(lo===hi?hi:lo.slice(0,-2)+'–'+hi);
 }
+// A range can combine distinct destinations. The first route lives on the report.
+function endpointLabel(k,d){
+  if(!d?.endType)return 'Финиш неизвестен';
+  const gate=d.endType==='gate';
+  if(k==='park')return d.endType==='boundary'?'Граница парка':gate?'Ворота парка':'Вход в парк';
+  if(k==='school'){
+    if(gate)return 'Ворота школы';
+    if(d.site==='grounds')return 'Вход на территорию';
+    if(d.site==='building')return 'Вход в корпус';
+    return 'Вход по карте';
+  }
+  if(k==='clinic')return gate?'Ворота клиники':'Вход в клинику';
+  return 'Вход в метро';
+}
+function siteLabel(k,d){
+  if(k==='clinic'){
+    if(d.site==='adult')return 'Взрослое отделение по названию';
+    if(d.site==='general')return 'Общая практика по карте';
+    return 'Приём взрослых не подтверждён';
+  }
+  if(k==='school')return d.site==='building'?'Здание школы':d.site==='grounds'?'Территория школы':'Корпус не уточнён';
+  return '';
+}
+function destinationSummary(k,d){
+  if(!d?.outcomes||!['school','clinic','park'].includes(k))return '';
+  const routes=d.outcomes.map((o,i)=>i?o:d);
+  const counts=new Map();
+  for(const p of routes){
+    const label=endpointLabel(k,p);
+    counts.set(label,(counts.get(label)||0)+1);
+  }
+  if(counts.size>1)return [...counts].map(([label,n])=>label+' · '+n).join(' / ');
+  const different=new Set(routes.map(p=>p.osm).filter(Boolean)).size>1;
+  const label=endpointLabel(k,d);
+  if(different)return label+' · разные объекты';
+  if(k==='park')return label+(d.endType==='boundary'?' · проверь вход':' · проверь проход');
+  if(k==='school')return label+' · проверь классы';
+  return label+' · '+siteLabel(k,d);
+}
 function shortReason(r,h) {
   if(r.value==null)return r.why+(r.data?.nearby?.length?' · есть объекты для проверки':'');
   const k=r.key;
@@ -35,10 +74,11 @@ function shortReason(r,h) {
   }
   if(r.manual)return 'Твой замер';
   if(r.estimate)return 'Справочник · '+h.ref.station;
-  if(r.partial)return 'Маршруты найдены · '+r.data.outcomes.length+' из '+r.data.total;
+  const finish=destinationSummary(k,r.data);
+  if(r.partial)return 'Маршруты найдены · '+r.data.outcomes.length+' из '+r.data.total+(finish?' · '+finish:'');
+  if(finish)return finish;
   if(r.why==='Зависит от подъезда')return r.why;
   if(!linear(k)&&!r.data?.outcomes)return 'Прежний расчёт · обнови карту';
-  if(k==='park'&&r.data?.endType==='boundary')return 'До границы · проверь вход';
   if(r.state==='off'&&r.data?.name){
     const name=k==='metro'&&/^\d+$/.test(r.data.name)?'Вход № '+r.data.name:r.data.name;
     return name+(['school','clinic'].includes(k)?' · проверь профиль':'');
@@ -60,18 +100,20 @@ function statusText(states) {
   if(rows.some(r=>r.state==='unk'))return 'Выбери показатель, чтобы узнать, каких данных не хватает.';
   return 'Все включённые условия выполнены по имеющимся замерам.';
 }
-function routeDetails(h,d){
+function routeDetails(h,d,k='metro'){
   if(!d?.outcomes)return '<p class="notice">Замер сохранён по старой методике. Обнови карту в карточке дома для расчёта по входам.</p>';
   const first=d.outcomes[0];
-  const goal={door:'вход',gate:'ворота',boundary:'граница парка'}[d.endType];
+  const goal=endpointLabel(k,d);
   let out=!d.path?'<p class="notice">Для этой точки сохранилось только время и расстояние до дорожки. Схемы пути нет.</p>':'<div class="routefacts"><div><small>Путь по сети</small><strong>'+Math.round(d.length)+' м</strong></div><div><small>Финиш</small><strong>'+osm('node/'+d.goalId,goal)+'</strong></div></div>';
   const entries=activeEntry(h)?h.entries.filter(e=>e.id===activeEntry(h)):h.entries;
   if(entries.length){
     out+='<h3>Время от входа</h3><div class="entrances">'+entries.map(e=>{
       const m=d.outcomes.find(o=>o.entryId===e.id);
+      const dest=m===first?d:m;
+      const finish=m&&k!=='metro'?'<small>'+esc(endpointLabel(k,dest))+(dest.osm?' · '+osm(dest.osm,dest.name):'')+'</small>':'';
       const number=h.entries.indexOf(e)+1;
       const start=m?.exact?'От входа':m?gapText({outcomes:[m]}):'Нет маршрута';
-      return '<div class="entryline"><span>'+osm('node/'+e.id,'Точка '+number)+(e.ref?' · '+esc(e.ref):'')+'<small>'+start+'</small></span><b>'+(m?(m.exact?'':'≈ ')+display('metro',m.value):'—')+'</b></div>';
+      return '<div class="entryline"><span>'+osm('node/'+e.id,'Точка '+number)+(e.ref?' · '+esc(e.ref):'')+'<small>'+start+'</small>'+finish+'</span><b>'+(m?(m.exact?'':'≈ ')+display('metro',m.value):'—')+'</b></div>';
     }).join('')+'</div>';
   }else out+='<p>Подъезд неизвестен. Разрыв от контура до дорожки — '+display('rail',first.gap)+'. Время подхода не учтено.</p>';
   if(d.outcomes.length<d.total)out+='<p class="notice">Маршруты найдены для '+d.outcomes.length+' из '+d.total+' входов. Остальные точки в диапазон не входят.</p>';

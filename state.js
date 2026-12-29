@@ -1,5 +1,5 @@
 'use strict';
-const releaseVersion='0.6.0';
+const releaseVersion='0.7.0';
 const knownKeys=rules.map(r=>r[0]);
 const validId=x=>Number.isSafeInteger(x)&&x>0;
 function invalid() {throw Error('Структура данных не соответствует формату «Вокруг дома». Сравнение не изменено.');}
@@ -27,7 +27,7 @@ function checkOrigin(route,raw,o,home){
        Math.abs(dist(raw.from,route.path[0])-o.gap)>0.01)invalid();
     route.from=raw.from.slice();
   }
-  if(home.report.method===6){
+  if(home.report.method>=6){
     if(!o.exact&&!route.from)invalid();
     if(o.entryId){
       const entry=home.entries.find(e=>e.id===o.entryId);
@@ -35,6 +35,12 @@ function checkOrigin(route,raw,o,home){
       if(dist(start,route.from||route.path[0])>0.01)invalid();
     }
   }
+}
+function checkedSite(key,raw){
+  if(raw.site==null)return {};
+  const allowed=key==='school'?['building','grounds','point']:key==='clinic'?['adult','general','unknown']:[];
+  if(!allowed.includes(raw.site))invalid();
+  return {site:raw.site};
 }
 function decodeHome(h,publicOnly=false) {
   if(!h||typeof h!=='object') invalid();
@@ -78,7 +84,7 @@ function decodeHome(h,publicOnly=false) {
   item.date=safeText(h.date,32);
   if(h.timestamp)item.timestamp=safeText(h.timestamp,48);
   item.light=!!h.light;
-  item.report=[5,6].includes(h.report.method)?{method:h.report.method}:{};
+  item.report=[5,6,7].includes(h.report.method)?{method:h.report.method}:{};
   for(const k of knownKeys){
     const r=h.report[k];
     if(!r||typeof r!=='object') invalid();
@@ -87,16 +93,16 @@ function decodeHome(h,publicOnly=false) {
       if(!['park','clinic','school'].includes(k)||!Array.isArray(r.nearby)||r.nearby.length>3)invalid();
       more.nearby=r.nearby.map(p=>{
         if(!p||!/^(way|node)\/[1-9]\d{0,15}$/.test(p.osm))invalid();
-        return {name:safeText(p.name,250),osm:safeText(p.osm,25)};
+        return {name:safeText(p.name,250),osm:safeText(p.osm,25),...checkedSite(k,p)};
       });
     }
     if(r.value==null){item.report[k]={...more,reason:safeText(r.reason||'Нет данных')};continue;}
     const value=checkedNumber(r.value,10000);
     const {length,...geometry}=checkedRoute(r,k,value);
-    const data={...more,value,...geometry};
+    const data={...more,value,...geometry,...checkedSite(k,r)};
     if(!linear(k)){
       data.length=length;data.exact=r.exact===true&&!!item.entry;
-      if(item.report.method===6&&!r.outcomes)invalid();
+      if(item.report.method>=6&&!r.outcomes)invalid();
       if(r.outcomes){
         const expected=item.entry?[item.entry]:item.entries.length?item.entries.map(e=>e.id):[null];
         if(!Array.isArray(r.outcomes)||!r.outcomes.length||r.total!==expected.length||r.outcomes.length>r.total)invalid();
@@ -106,9 +112,9 @@ function decodeHome(h,publicOnly=false) {
           used.add(o.entryId);
           const gap=checkedNumber(o.gap,35);
           const result={entryId:o.entryId,value:o.value,exact:o.exact===true&&!!o.entryId&&gap===0,gap,goalId:o.goalId};
-          if(i&&item.report.method===6){
+          if(i&&item.report.method>=6){
             if(!['door','gate','boundary'].includes(o.endType))invalid();
-            Object.assign(result,checkedRoute(o,k,o.value),{endType:o.endType});
+            Object.assign(result,checkedRoute(o,k,o.value),{endType:o.endType},checkedSite(k,o));
             checkOrigin(result,o,result,item);
           }
           return result;
@@ -141,7 +147,7 @@ function decodeHome(h,publicOnly=false) {
 function decodeState(data,asImport=false) {
   if(!data||!Array.isArray(data.homes)||data.homes.length>3) invalid();
   const publicOnly=asImport&&data.format!=='vokrug-personal';
-  if(asImport&&(!['0.2.0','0.3.0','0.4.0','0.5.0',releaseVersion].includes(data.version)||!data.homes.length))invalid();
+  if(asImport&&(!['0.2.0','0.3.0','0.4.0','0.5.0','0.6.0',releaseVersion].includes(data.version)||!data.homes.length))invalid();
   const homes=data.homes.map(h=>decodeHome(h,publicOnly));
   if(homes.some((h,i)=>homes.slice(i+1).some(a=>sameBuilding(a,h))))invalid();
   const profile=defaults();

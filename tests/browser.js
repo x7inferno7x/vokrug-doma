@@ -32,6 +32,18 @@ expect(document.querySelectorAll('.cell').length===3,'count');
 homes[0].manual.metro={value:500,date:'test',note:'yes'};window.confirm=()=>false;
 select(1);expect(!homes[0].selectedEntry&&homes[0].manual.metro,'cancel');
 window.confirm=()=>true;select(1);expect(homes[0].selectedEntry&&!homes[0].manual.metro,'confirm');
+$('showAll').click();
+homes=[decodeHome(offline.find(h=>h.address==='Фрунзенская набережная, 24'))];render(false);
+const parks=()=>q('[data-act=metric][data-k=park][data-i="0"]');
+expect(parks().textContent.includes('Граница парка · 12 / Ворота парка · 7'),'mixed');
+parks().click();widths('mixed');
+const gate=homes[0].report.park.outcomes.find(o=>o.endType==='gate');
+change(q('#body select[data-start]'),gate.entryId);
+expect(parks().textContent.includes('Ворота парка')&&!parks().textContent.includes('Граница парка'),'gate only');
+expect(q('#body .routefacts').textContent.includes('Ворота парка'),'finish');
+widths('gate');$('modal').close();select(0);
+q('[data-act=metric][data-k=school]').click();
+expect(q('#body').textContent.includes('Вход в корпус'),'building');widths('school');$('modal').close();
 expect(net===0,'network');
 parent.postMessage({w:innerWidth,msg:problems.join(', ')||'ОК'},'*');
 }catch(err){parent.postMessage({w:innerWidth,msg:String(err)+' '+err.line},'*')}

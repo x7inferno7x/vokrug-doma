@@ -24,14 +24,15 @@ function detail(i,k) {
     body+=startPicker(h,i,k);
     if(gapText(d))body+='<p class="notice">'+esc(gapText(d))+'. Время по этому участку не добавлено.</p>';
   }
+  if(!meters&&destinationSummary(k,d)&&d.path)body+='<p class="notice">'+esc(destinationSummary(k,d))+(d.total>1?'. На схеме показан самый быстрый путь.':'')+'</p>';
   if(m)body+='<p>'+esc(m.note)+' · '+esc(m.date)+'</p>';
   if(d?.path)body+=(m?'<h3>Отдельно по карте · '+measuredText(k,d.value,d.high)+'</h3>':'')+diagram(h,d.path,d.entryId??h.entry,d.from)+'<p>'+osm(d.osm,k==='metro'&&/^\d+$/.test(d.name)?'Вход в метро № '+d.name:d.name)+' · '+esc(h.date)+'</p>'+
     '<p class="sub">'+(meters?'Кратчайший отрезок от контура до оси линии. Запас 5 м у порога условный. Данные карты могут быть неполными.':'Длина по размеченным дорожкам '+Math.round(d.length)+' м при 4,5 км/ч. '+(d.exact?'От отмеченного входа.':d.outcomes?.[0]?.exact?'На схеме путь от входа.':'Путь от дорожки рядом с домом.')+' Не учтено ожидание светофоров. Это один вариант пути.')+'</p>';
-  if(!meters&&(d?.path||d?.outcomes))body+=routeDetails(h,d);
-  if(d?.nearby?.length)body+='<h3>'+(d.path?'Другие объекты на карте':'Что можно проверить на карте')+'</h3><ul class="nearby">'+d.nearby.map(p=>'<li>'+osm(p.osm,p.name)+'</li>').join('')+'</ul><small>До трёх объектов по меткам карты. Назначение и доступность входа не подтверждены. Эти варианты не влияют на отбор.</small>';
-  if(d?.path&&k==='school')body+='<p>Путь может заканчиваться у ворот. Ступень обучения по этому адресу не проверена.</p>';
-  if(d?.path&&k==='clinic')body+='<p>Профиль филиала требует проверки.</p>';
-  if(d?.path&&k==='park')body+='<p>'+(d.endType==='boundary'?'Путь заканчивается на границе. Вход здесь не подтверждён. ':'')+'Проверь доступность прохода и часы работы парка.</p>';
+  if(!meters&&(d?.path||d?.outcomes))body+=routeDetails(h,d,k);
+  if(d?.nearby?.length)body+='<h3>'+(d.path?'Другие объекты на карте':'Что можно проверить на карте')+'</h3><ul class="nearby">'+d.nearby.map(p=>'<li>'+osm(p.osm,p.name)+(siteLabel(k,p)?'<small>'+esc(siteLabel(k,p))+'</small>':'')+'</li>').join('')+'</ul><small>До трёх объектов по меткам карты. Назначение и доступность входа не подтверждены. Эти варианты не влияют на отбор.</small>';
+  if(d?.path&&k==='school')body+='<p>'+siteLabel(k,d)+'. '+(d.endType==='gate'||d.site==='grounds'?'Путь внутри территории не измерен. ':'')+'Проверь, есть ли в этом корпусе 5–9 классы.</p>';
+  if(d?.path&&k==='clinic')body+='<p>'+siteLabel(k,d)+'. Уточни, принимает ли здесь участковый терапевт.</p>';
+  if(d?.path&&k==='park')body+='<p>'+(d.endType==='boundary'?'На схеме путь до границы парка. Вход в этой точке не подтверждён. ':'')+'Проверь доступность прохода и часы работы парка.</p>';
   if(r.model&&estimates)body+='<p>Сценарий по карте предполагает, что замер полный. Для строгой оценки отключи сценарий.</p>';
   if(h.ref&&k==='metro')body+='<p>'+link(h.ref.url,'Новострой-М')+' · '+h.ref.minutes+' мин до «'+h.ref.station+'»</p><p class="sub">Сверено 28.12.2026. Метод и вход не указаны. Учитывается только в сценарии по карте без выбранного входа при отсутствии других замеров.</p>';
   if(!h.report||(!meters&&(h.light||(d?.path&&!d.outcomes)||!h.report.method||(d?.outcomes&&!d.path))))body+='<div class="actions">'+btn('Найти дом на карте','refresh',i,'','soft')+'</div><small>Улица и номер дома будут переданы Overpass.</small>';
@@ -166,14 +167,14 @@ async function init() {
   $('showActive').onclick=()=>{activeOnly=true;render(false);};
   $('about').onclick=about;
   $('export').onclick=manageData;
-  $('clear').onclick=()=>showDialog('Очистить сравнение?','<p>Адреса, подписи, замеры и условия будут удалены из версии 0.5 в этом браузере. Предыдущие версии сохранятся.</p><div class="actions">'+btn('Удалить данные','erase','','','primary')+'</div>');
+  $('clear').onclick=()=>showDialog('Очистить сравнение?','<p>Адреса, подписи, замеры и условия будут удалены из версии '+releaseVersion+' в этом браузере. Предыдущие версии сохранятся.</p><div class="actions">'+btn('Удалить данные','erase','','','primary')+'</div>');
   if(failed)$('save').textContent='Не удалось восстановить сохранённые данные';
   controls();render(false);suggestions();
 }
 function manageData(){
   pendingImport=null;
   const data={homes,profile,estimates};
-  showDialog('Мои данные','<h3>Сохранить сравнение</h3><p>Личная копия содержит условия, адреса, подписи и ручные замеры. В выгрузке карты только расчёты, точки входа и адреса.</p><div id="downloads" class="actions"></div><hr><h3>Восстановить из JSON</h3><p class="sub">Можно открыть личную копию или экспорт карты версий 0.2.0, 0.3.0, 0.4.0, 0.5.0 и 0.6.0. При загрузке карты условия возвращаются к исходным.</p><label>Локальный файл<input id="source" type="file" accept=".json,application/json"></label><div id="preview" aria-live="polite"></div>');
+  showDialog('Мои данные','<h3>Сохранить сравнение</h3><p>Личная копия содержит условия, адреса, подписи и ручные замеры. В выгрузке карты только расчёты, точки входа и адреса.</p><div id="downloads" class="actions"></div><hr><h3>Восстановить из JSON</h3><p class="sub">Можно открыть личную копию или экспорт карты версий 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0 и 0.7.0. При загрузке карты условия возвращаются к исходным.</p><label>Локальный файл<input id="source" type="file" accept=".json,application/json"></label><div id="preview" aria-live="polite"></div>');
   for(const personal of [true,false]){
     const json=archive(data,personal);
     if(!json.homes.length)continue;

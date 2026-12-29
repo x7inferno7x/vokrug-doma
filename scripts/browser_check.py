@@ -7,7 +7,7 @@ src = (root / 'dist/index.html').read_text()
 fixture = '<script>\n' + (root / 'tests/browser.js').read_text() + '</script>'
 widths = (320, 390, 430, 740, 768, 1024, 1280)
 doc = """<!doctype html><html lang="ru"><meta charset="utf-8">
-<title>Входы 0.6 · Проверка</title>
+<title>Маршруты 0.7 · Проверка</title>
 <style>body{font:16px system-ui}iframe{position:absolute;left:-4000px;top:0;border:none}</style>
 <h2>Вокруг дома · Проверка переключения входов</h2>
 <p>Ожидается семь результатов. Если один из них отсутствует, проверка не завершена.</p>
@@ -21,8 +21,8 @@ addEventListener('message',event=>{
 });
 </script>"""
 for width in widths:
-    page = src.replace('vokrug-v', f'vokrug-qa06-{width}-v').replace('</body>', fixture + '</body>')
-    if 'vokrug-v' in page or f'vokrug-qa06-{width}-v6' not in page:
+    page = src.replace('vokrug-v', f'vokrug-qa07-{width}-v').replace('</body>', fixture + '</body>')
+    if 'vokrug-v' in page or f'vokrug-qa07-{width}-v7' not in page:
         raise ValueError('Check storage isolation')
     doc += f'<iframe title="Экран {width}" width="{width}" height="810" srcdoc="{html.escape(page)}"></iframe>'
 (root / 'dist/browser-check.html').write_text(doc + '</html>')

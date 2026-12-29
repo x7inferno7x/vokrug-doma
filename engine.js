@@ -17,11 +17,11 @@ function routeFor(home,key){
   const match=base.outcomes.find(o=>o.entryId===id);
   if(!match)return {reason:'От выбранного входа путь не найден',nearby:base.nearby};
   const source=match===base.outcomes[0]?base:match;
-  const {path,from,length,name,osm,endType}=source;
+  const {path,from,length,name,osm,endType,site}=source;
   const reason=!match.exact?'Подход к дорожке не учтён':
     ({school:'Уточни классы и корпус',clinic:'Проверь профиль филиала',park:'Проверь вход в парк'})[key]||
     'По пешеходной сети';
-  return {...match,high:match.value,total:1,outcomes:[match],path,from,length,name,osm,endType,
+  return {...match,high:match.value,total:1,outcomes:[match],path,from,length,name,osm,endType,site,
     nearby:base.nearby,reason};
 }
 function assess(home, key, rule, estimates=false) {

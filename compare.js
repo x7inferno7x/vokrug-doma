@@ -6,7 +6,7 @@ const osm=(id,label)=>link('https://www.openstreetmap.org/'+id,label);
 const badge={yes:'Подходит',no:'Не подходит',unk:'Уточнить',off:'Без условий'};
 const btn=(text,act,i='',k='',style='link')=>'<button type="button" class="'+style+'" data-act="'+act+'" data-i="'+i+'" data-k="'+k+'">'+esc(text)+'</button>';
 const local=globalThis.browser?.storage?.local || globalThis.chrome?.storage?.local;
-const key='vokrug-v6',olderKeys=['vokrug-v5','vokrug-v4','vokrug-v3','vokrug-v2'];
+const key='vokrug-v7',olderKeys=['vokrug-v6','vokrug-v5','vokrug-v4','vokrug-v3','vokrug-v2'];
 let activeOnly=false;
 let undoEntry=null;
 let homes=[],profile=defaults(),estimates=false,examples=false,found=[],active=null,serial=0,revision=0,lookup=[],draftHome;

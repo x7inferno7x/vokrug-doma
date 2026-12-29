@@ -44,6 +44,22 @@ const walkNames={metro:'Вход в метро',school:'Школа',clinic:'По
 const publicEntry=t=>openTags(t)&&!['no','exit','emergency','service','private','staff','garage'].includes(t.entrance)&&t.exit!=='yes'&&t.access!=='exit'&&t.closed!=='yes';
 const isDoor=t=>['yes','main','entrance','staircase'].includes(t.entrance);
 const isGate=t=>['gate','swing_gate','kissing_gate','lift_gate'].includes(t.barrier);
+// What the mapped object can establish, independently of access or route length.
+function siteEvidence(k,obj){
+  const t=obj.tags;
+  if(k==='school'){
+    if(obj.type!=='way')return {site:'point'};
+    return {site:t.building&&t.building!=='no'?'building':'grounds'};
+  }
+  if(k==='clinic'){
+    const name=[t.name,t['name:ru']].join(' ').toLowerCase();
+    if(/взросл(ая|ых|ое|ого)/.test(name))return {site:'adult'};
+    if(/общей практики|семейной медицин/.test(name)||
+       /(?:^|;)(?:general|general_practice|family_medicine|internal_medicine)(?:;|$)/i.test(t['healthcare:speciality']||''))return {site:'general'};
+    return {site:'unknown'};
+  }
+  return {};
+}
 function siteType(t) {
   if(!publicEntry(t))return null;
   const name=[t.name,t['name:ru'],t.description,t['healthcare:speciality']].join(' ').toLowerCase();
@@ -58,7 +74,7 @@ function siteType(t) {
   if(t.amenity==='clinic'||t.healthcare==='clinic') {
     if(/детск|педиатр|стоматолог|ветеринар|лаборатор|диагностическ|административн|dental|paediatr|pediatr/.test(name)||['dentist','veterinary'].includes(t.amenity)||t.healthcare==='dentist')return null;
     // A general clinic tag alone does not establish an adult primary care service.
-    if(/диспансер|гинеколог|нервных болезней|акушерств|психиатр|нарколог|ревматолог|уролог|онколог|кардиолог|офтальм|косметолог|физиотерап|противотуберкул|при нии|поликлиника\.ру/.test(name))return null;
+    if(/женская консультация|травмпункт|кожно-венеролог|дерматолог|репродукци|диализ|аллерголог|эндокринолог|диспансер|гинеколог|нервных болезней|акушерств|психиатр|нарколог|ревматолог|уролог|онколог|кардиолог|офтальм|косметолог|физиотерап|противотуберкул|при нии|поликлиника\.ру/.test(name))return null;
     const specialty=t['healthcare:speciality']||'';
     if(specialty&&!/(?:^|;)(?:general|general_practice|family_medicine|internal_medicine)(?:$|;)/i.test(specialty))return null;
     if(!/поликлиник|амбулатори|общей практики|семейной медицин/.test(name)&&!specialty)return null;
@@ -147,14 +163,14 @@ function routing(home,ways,nodes,xy,outline) {
     if(!name)return;
     const points=obj.points||(goodPoint(obj)?[xy(obj)]:[]);
     const metres=points.reduce((best,p)=>Math.min(best,dist(center,p)),Infinity);
-    if(metres<=1250)places[k].push({name:name.slice(0,250),osm:obj.type+'/'+obj.id,metres});
+    if(metres<=1250)places[k].push({...siteEvidence(k,obj),name:name.slice(0,250),osm:obj.type+'/'+obj.id,metres});
   }
   function target(k,e,id,kind) {
     if(!reverse.has(id)||!publicEntry(tags.get(id)||{}))return;
     const t=e.tags;
     const name=t.name||t['name:ru']||(k==='metro'&&t.ref?'Вход № '+t.ref:walkNames[k]);
     const old=targets[k].get(id);
-    if(!old||old.kind==='boundary')targets[k].set(id,{name,kind,osm:e.type+'/'+e.id});
+    if(!old||old.kind==='boundary')targets[k].set(id,{...siteEvidence(k,e),name,kind,osm:e.type+'/'+e.id});
   }
   for(const n of nodes){
     const k=siteType(n.tags);if(!k)continue;
@@ -196,14 +212,14 @@ function routing(home,ways,nodes,xy,outline) {
       if(!length)continue;
       const goal=sites.get(id);
       matches.push({value:Math.ceil(length/1.25),length,exact:s.exact,path,name:goal.name,osm:goal.osm,
-        endType:goal.kind,goalId:id,entryId:s.id,gap:s.gap,from:s.from});
+        ...(goal.site?{site:goal.site}:{}),endType:goal.kind,goalId:id,entryId:s.id,gap:s.gap,from:s.from});
     }
     if(!matches.length){report[k]={reason};continue;}
     matches.sort((a,b)=>a.length-b.length);
     const first=matches[0];
     // The fastest path already lives on the report. Keep the others for offline switching.
-    const outcomes=matches.map(({entryId,value,exact,gap,goalId,path,from,name,osm,endType},i)=>({entryId,value,exact,gap,goalId,
-      ...(i?{path,from,name,osm,endType}:{})}));
+    const outcomes=matches.map(({entryId,value,exact,gap,goalId,path,from,name,osm,endType,site},i)=>({entryId,value,exact,gap,goalId,
+      ...(i?{path,from,name,osm,endType,...(site?{site}:{})}:{})}));
     const complete=matches.length===starts.length;
     const exact=complete&&matches.every(m=>m.exact);
     report[k]={...first,exact,high:matches.at(-1).value,total:starts.length,outcomes,
@@ -216,7 +232,7 @@ function routing(home,ways,nodes,xy,outline) {
       const label=x.name.toLowerCase().replace(/[\s.,№]/g,'');
       if(seen.has(label)||x.osm===report[k].osm)return false;
       seen.add(label);return true;
-    }).slice(0,3).map(({name,osm})=>({name,osm}));
+    }).slice(0,3).map(({name,osm,site})=>({name,osm,...(site?{site}:{})}));
     if(nearby.length)report[k].nearby=nearby;
   }
   return report;
@@ -229,7 +245,7 @@ function calculate(h,elements,light=false) {
   const ways=elements.filter(e=>e?.type==='way' && e.tags && Array.isArray(e.geometry) && Array.isArray(e.nodes) && e.geometry?.length>=2 && e.geometry.length===e.nodes?.length && e.geometry.every(goodPoint)).map(e=>({...e,points:e.geometry.map(xy)}));
   if(!ways.length)throw Error('Карта не вернула пригодную геометрию. Предыдущее сравнение сохранено.');
   const result=lineFacts(outline,ways);
-  result.method=6;
+  result.method=7;
   if(light) {
     for(const k of ['metro','school','clinic','park'])result[k]={reason:'Выбран быстрый расчёт'};
     return result;
