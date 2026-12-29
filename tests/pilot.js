@@ -14,7 +14,7 @@
   for(const h of homes5){
     const archived=archive({homes:[h],estimates:false,profile:defaults()},false);
     const loaded=decodeState(JSON.parse(JSON.stringify(archived)),true).homes[0];
-    ok(loaded.report.method===5&&loaded.report.metro.high===h.report.metro.high&&JSON.stringify(loaded.report.clinic.nearby)===JSON.stringify(h.report.clinic.nearby),'archive '+h.address);
+    ok(loaded.report.method===6&&loaded.report.metro.high===h.report.metro.high&&JSON.stringify(loaded.report.clinic.nearby)===JSON.stringify(h.report.clinic.nearby),'archive '+h.address);
     ok(evaluate(h,defaults()).state!=='yes'&&h.report.metro.value>0,'conservative '+h.address);
   }
   for(const name of ['Младшая школа №1496','Начальная школа','Воскресная школа','Школа 1–4 классы','ЦРР №837'])ok(!siteType({amenity:'school',name}),name);
@@ -34,7 +34,7 @@
     ok(failed,'bad candidate metadata');
   }
   examplesPair();
-  ok(homes.length===2&&homes.every(h=>h.report.method===5),'pair');
+  ok(homes.length===2&&homes.every(h=>h.report.method===6),'pair');
   const matrixHTML=matrix(homes.map(h=>evaluate(h,defaults())));
   ok((matrixHTML.match(/class="mobileAddress"/g)||[]).length===16,'responsive labels');
   ok(!matrixHTML.includes('Прежний расчёт'),'new start');

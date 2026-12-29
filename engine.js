@@ -9,10 +9,25 @@ const rules = [
 ];
 const linear = k=>k==='rail'||k==='road';
 const defaults=()=>Object.fromEntries(rules.map(([k,,v],i)=>[k,{on:i<2,v}]));
+// entry limits a legacy calculation. selectedEntry only changes the displayed result.
+function activeEntry(home){return home?.selectedEntry??home?.entry??null;}
+function routeFor(home,key){
+  const base=home.report?.[key],id=home.selectedEntry;
+  if(!id||linear(key)||!base?.outcomes)return base;
+  const match=base.outcomes.find(o=>o.entryId===id);
+  if(!match)return {reason:'От выбранного входа путь не найден',nearby:base.nearby};
+  const source=match===base.outcomes[0]?base:match;
+  const {path,from,length,name,osm,endType}=source;
+  const reason=!match.exact?'Подход к дорожке не учтён':
+    ({school:'Уточни классы и корпус',clinic:'Проверь профиль филиала',park:'Проверь вход в парк'})[key]||
+    'По пешеходной сети';
+  return {...match,high:match.value,total:1,outcomes:[match],path,from,length,name,osm,endType,
+    nearby:base.nearby,reason};
+}
 function assess(home, key, rule, estimates=false) {
   const manual=home.manual?.[key];
-  const data=home.report?.[key];
-  const estimate=key==='metro' && home.ref && !manual && !data?.value;
+  const data=routeFor(home,key);
+  const estimate=key==='metro' && !activeEntry(home) && home.ref && !manual && !data?.value;
   const value=manual?.value ?? data?.value ?? (estimate ? home.ref.minutes*60 : null);
   const limit=rule.v*(linear(key)?1:60);
   const high=manual?value:data?.high??value;

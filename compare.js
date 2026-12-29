@@ -6,7 +6,7 @@ const osm=(id,label)=>link('https://www.openstreetmap.org/'+id,label);
 const badge={yes:'Подходит',no:'Не подходит',unk:'Уточнить',off:'Без условий'};
 const btn=(text,act,i='',k='',style='link')=>'<button type="button" class="'+style+'" data-act="'+act+'" data-i="'+i+'" data-k="'+k+'">'+esc(text)+'</button>';
 const local=globalThis.browser?.storage?.local || globalThis.chrome?.storage?.local;
-const key='vokrug-v5',previousKey='vokrug-v4',legacyKey='vokrug-v3',oldestKey='vokrug-v2';
+const key='vokrug-v6',olderKeys=['vokrug-v5','vokrug-v4','vokrug-v3','vokrug-v2'];
 let activeOnly=false;
 let undoEntry=null;
 let homes=[],profile=defaults(),estimates=false,examples=false,found=[],active=null,serial=0,revision=0,lookup=[],draftHome;
@@ -69,8 +69,8 @@ function matrix(states) {
   homes.forEach((h,i)=>{
     const s=states[i];
     html+='<th scope="col"><div class="row"><div class="building">'+footprint(h)+'<button class="title"  data-act="home" data-i="'+i+'">'+esc(title(h))+'</button></div><button class="remove"  aria-label="Убрать '+esc(title(h))+'" data-act="remove" data-i="'+i+'">×</button></div><small>'+
-    (h.label?esc(h.address)+' · ':'')+(h.report?(h.light?'Расстояния · ':h.report.method!==5?'Прежний расчёт · ':'Карта · ')+esc(h.date):h.ref?'Хамовники · справочник':'Введено вручную')+'</small>'+
-    '<div class="headActions"><span class="pill '+s.state+'">'+badge[s.state]+(s.model&&s.state!=='unk'?'*':'')+'</span>'+btn('Детали', 'home',i)+'</div></th>';
+    (h.label?esc(h.address)+' · ':'')+(h.report?(h.light?'Расстояния · ':!h.report.method?'Прежний расчёт · ':'Карта · ')+esc(h.date):h.ref?'Хамовники · справочник':'Введено вручную')+'</small>'+
+    '<div class="headActions"><span class="pill '+s.state+'">'+badge[s.state]+(s.model&&s.state!=='unk'?'*':'')+'</span>'+btn('Детали', 'home',i)+'</div>'+startPicker(h,i)+'</th>';
   });
   html+='</tr></thead><tbody>';
   const order=rules.map((row,j)=>({row,j})).sort((a,b)=>Number(profile[b.row[0]].on)-Number(profile[a.row[0]].on));
@@ -79,7 +79,7 @@ function matrix(states) {
     html+='<tr class="'+(profile[k].on?'required':'reference')+'"><th scope="row">'+label+'<small>'+(profile[k].on?(linear(k)?'от ':'до ')+profile[k].v+' '+unit:note)+'</small></th>';
     states.forEach((s,i)=>{
       const r=s.rows[j];
-      const reason=shortReason(r,homes[i]);
+      const reason=[shortReason(r,homes[i]),!r.manual&&gapText(r.data)].filter(Boolean).join(' · ');
       const text=valueText(r);
       html+='<td>'+addressLabel(homes[i])+'<button class="cell '+r.state+'" data-act="metric" data-i="'+i+'" data-k="'+k+'" aria-label="'+esc(label+', '+title(homes[i])+', '+text+', '+reason)+'"><strong>'+
       esc(text)+'</strong><small>'+esc(reason)+'</small></button></td>';

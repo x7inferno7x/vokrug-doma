@@ -201,7 +201,9 @@ function routing(home,ways,nodes,xy,outline) {
     if(!matches.length){report[k]={reason};continue;}
     matches.sort((a,b)=>a.length-b.length);
     const first=matches[0];
-    const outcomes=matches.map(m=>({entryId:m.entryId,value:m.value,exact:m.exact,gap:m.gap,goalId:m.goalId}));
+    // The fastest path already lives on the report. Keep the others for offline switching.
+    const outcomes=matches.map(({entryId,value,exact,gap,goalId,path,from,name,osm,endType},i)=>({entryId,value,exact,gap,goalId,
+      ...(i?{path,from,name,osm,endType}:{})}));
     const complete=matches.length===starts.length;
     const exact=complete&&matches.every(m=>m.exact);
     report[k]={...first,exact,high:matches.at(-1).value,total:starts.length,outcomes,
@@ -227,7 +229,7 @@ function calculate(h,elements,light=false) {
   const ways=elements.filter(e=>e?.type==='way' && e.tags && Array.isArray(e.geometry) && Array.isArray(e.nodes) && e.geometry?.length>=2 && e.geometry.length===e.nodes?.length && e.geometry.every(goodPoint)).map(e=>({...e,points:e.geometry.map(xy)}));
   if(!ways.length)throw Error('Карта не вернула пригодную геометрию. Предыдущее сравнение сохранено.');
   const result=lineFacts(outline,ways);
-  result.method=5;
+  result.method=6;
   if(light) {
     for(const k of ['metro','school','clinic','park'])result[k]={reason:'Выбран быстрый расчёт'};
     return result;

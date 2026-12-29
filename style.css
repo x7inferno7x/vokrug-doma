@@ -174,3 +174,7 @@ article,.finder,.board>*,#grid,.matrix{min-width:0}
 .candidateActions{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
 .candidateActions a{font-size:13px}.nearby{padding-left:20px}.nearby li{padding:5px 0;overflow-wrap:anywhere}
 @media(max-width:740px){.street summary{padding:5px 0}.street .chips button{min-height:40px}.chips .candidate{padding:10px}}
+
+.startPicker{display:block;margin-top:10px;font-size:12px;font-weight:500;color:var(--muted)}
+.startPicker select{display:block;margin-top:4px;max-width:100%;padding:8px;font-size:14px;font-weight:500;color:var(--green);background:#f4faf6;border-color:#bed6cd}
+@media(max-width:740px){.startPicker select{font-size:16px;min-height:44px}}

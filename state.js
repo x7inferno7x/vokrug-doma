@@ -1,5 +1,5 @@
 'use strict';
-const releaseVersion='0.5.0';
+const releaseVersion='0.6.0';
 const knownKeys=rules.map(r=>r[0]);
 const validId=x=>Number.isSafeInteger(x)&&x>0;
 function invalid() {throw Error('Структура данных не соответствует формату «Вокруг дома». Сравнение не изменено.');}
@@ -10,6 +10,31 @@ function safeText(s,max=200) {
 function checkedNumber(n,max) {
   if(!Number.isFinite(n)||n<0||n>max)invalid();
   return n;
+}
+function checkedRoute(r,k,value){
+    if(!/^((way|node|relation)\/[1-9]\d{0,15})$/.test(r.osm)||!Array.isArray(r.path)||r.path.length<2||r.path.length>5000)invalid();
+    const path=r.path.map(p=>{
+      if(!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||Math.abs(v)>20000))invalid();
+      return p.slice();
+    });
+    const length=path.slice(1).reduce((acc,p,i)=>acc+dist(p,path[i]),0);
+    if(linear(k)?path.length!==2||Math.abs(length-value)>0.01:Math.ceil(length/1.25)!==value||!value)invalid();
+    return {length,path,name:safeText(r.name||'Объект карты',400),osm:safeText(r.osm,40)};
+}
+function checkOrigin(route,raw,o,home){
+  if(raw.from!=null){
+    if(!Array.isArray(raw.from)||raw.from.length!==2||raw.from.some(v=>!Number.isFinite(v))||
+       Math.abs(dist(raw.from,route.path[0])-o.gap)>0.01)invalid();
+    route.from=raw.from.slice();
+  }
+  if(home.report.method===6){
+    if(!o.exact&&!route.from)invalid();
+    if(o.entryId){
+      const entry=home.entries.find(e=>e.id===o.entryId);
+      const start=projection(home.outline[0])(entry);
+      if(dist(start,route.from||route.path[0])>0.01)invalid();
+    }
+  }
 }
 function decodeHome(h,publicOnly=false) {
   if(!h||typeof h!=='object') invalid();
@@ -40,6 +65,11 @@ function decodeHome(h,publicOnly=false) {
     if(!validId(e.id)||!goodPoint(e))invalid();
     return {id:e.id,lat:e.lat,lon:e.lon,ref:safeText(e.ref??'',100)};
   });
+  if(new Set(item.entries.map(e=>e.id)).size!==item.entries.length)invalid();
+  if(h.selectedEntry!=null){
+    if(h.entry!=null||!item.entries.some(e=>e.id===h.selectedEntry))invalid();
+    item.selectedEntry=h.selectedEntry;
+  }
   if(h.entry!=null){
     if(!item.entries.some(e=>e.id===h.entry))invalid();
     item.entry=h.entry;
@@ -48,7 +78,7 @@ function decodeHome(h,publicOnly=false) {
   item.date=safeText(h.date,32);
   if(h.timestamp)item.timestamp=safeText(h.timestamp,48);
   item.light=!!h.light;
-  item.report=h.report.method===5?{method:5}:{};
+  item.report=[5,6].includes(h.report.method)?{method:h.report.method}:{};
   for(const k of knownKeys){
     const r=h.report[k];
     if(!r||typeof r!=='object') invalid();
@@ -62,40 +92,39 @@ function decodeHome(h,publicOnly=false) {
     }
     if(r.value==null){item.report[k]={...more,reason:safeText(r.reason||'Нет данных')};continue;}
     const value=checkedNumber(r.value,10000);
-    if(!/^((way|node|relation)\/[1-9]\d{0,15})$/.test(r.osm)||!Array.isArray(r.path)||r.path.length<2||r.path.length>5000)invalid();
-    const path=r.path.map(p=>{
-      if(!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||Math.abs(v)>20000))invalid();
-      return p.slice();
-    });
-    const length=path.slice(1).reduce((acc,p,i)=>acc+dist(p,path[i]),0);
-    if(linear(k)?path.length!==2||Math.abs(length-value)>0.01:Math.ceil(length/1.25)!==value||!value)invalid();
-    const data={...more,value,path,name:safeText(r.name||'Объект карты',400),osm:safeText(r.osm,40)};
+    const {length,...geometry}=checkedRoute(r,k,value);
+    const data={...more,value,...geometry};
     if(!linear(k)){
       data.length=length;data.exact=r.exact===true&&!!item.entry;
+      if(item.report.method===6&&!r.outcomes)invalid();
       if(r.outcomes){
         const expected=item.entry?[item.entry]:item.entries.length?item.entries.map(e=>e.id):[null];
         if(!Array.isArray(r.outcomes)||!r.outcomes.length||r.total!==expected.length||r.outcomes.length>r.total)invalid();
         const used=new Set();
-        data.outcomes=r.outcomes.map(o=>{
+        data.outcomes=r.outcomes.map((o,i)=>{
           if(!expected.includes(o.entryId)||used.has(o.entryId)||!validId(o.goalId)||!Number.isInteger(o.value)||o.value<value||o.value>2881)invalid();
           used.add(o.entryId);
           const gap=checkedNumber(o.gap,35);
-          return {entryId:o.entryId,value:o.value,exact:o.exact===true&&!!o.entryId&&gap===0,gap,goalId:o.goalId};
+          const result={entryId:o.entryId,value:o.value,exact:o.exact===true&&!!o.entryId&&gap===0,gap,goalId:o.goalId};
+          if(i&&item.report.method===6){
+            if(!['door','gate','boundary'].includes(o.endType))invalid();
+            Object.assign(result,checkedRoute(o,k,o.value),{endType:o.endType});
+            checkOrigin(result,o,result,item);
+          }
+          return result;
         });
         const first=data.outcomes[0];
         if(first.value!==value||!['door','gate','boundary'].includes(r.endType))invalid();
         data.total=r.total;data.high=Math.max(...data.outcomes.map(o=>o.value));
         data.entryId=first.entryId;data.goalId=first.goalId;data.endType=r.endType;data.gap=first.gap;
         data.exact=data.outcomes.length===data.total&&data.outcomes.every(o=>o.exact);
-        if(r.from){
-          if(!Array.isArray(r.from)||r.from.length!==2||r.from.some(v=>!Number.isFinite(v))||Math.abs(dist(r.from,path[0])-first.gap)>0.01)invalid();
-          data.from=r.from.slice();
-        }
+        checkOrigin(data,r,first,item);
       }
       data.reason=safeText(r.reason||'Проверь вход');
     }
     item.report[k]=data;
   }
+  if(item.selectedEntry&&knownKeys.some(k=>!linear(k)&&item.report[k].value&&!item.report[k].outcomes))invalid();
   const g=h.report.neighbors;
   if(g){
     const total=checkedNumber(g.total,1e6),n=checkedNumber(g.n,total);
@@ -112,7 +141,7 @@ function decodeHome(h,publicOnly=false) {
 function decodeState(data,asImport=false) {
   if(!data||!Array.isArray(data.homes)||data.homes.length>3) invalid();
   const publicOnly=asImport&&data.format!=='vokrug-personal';
-  if(asImport&&(!['0.2.0','0.3.0','0.4.0','0.5.0'].includes(data.version)||!data.homes.length))invalid();
+  if(asImport&&(!['0.2.0','0.3.0','0.4.0','0.5.0',releaseVersion].includes(data.version)||!data.homes.length))invalid();
   const homes=data.homes.map(h=>decodeHome(h,publicOnly));
   if(homes.some((h,i)=>homes.slice(i+1).some(a=>sameBuilding(a,h))))invalid();
   const profile=defaults();
@@ -126,10 +155,10 @@ function decodeState(data,asImport=false) {
 function archive(state,personal) {
   const base={source:'© OpenStreetMap contributors · ODbL · https://www.openstreetmap.org/copyright',version:releaseVersion};
   if(personal)return {...base,format:'vokrug-personal',homes:state.homes,profile:state.profile,estimates:state.estimates};
-  return {...base,format:'vokrug-map',homes:state.homes.filter(h=>h.report).map(({ref,label,manual,...rest})=>rest)};
+  return {...base,format:'vokrug-map',homes:state.homes.filter(h=>h.report).map(({ref,label,manual,selectedEntry,...rest})=>rest)};
 }
 function combine(old,h){
-  const changed=old.report&&(old.entry??null)!==(h.entry??null);
+  const changed=old.report&&activeEntry(old)!==activeEntry(h);
   h.label=old.label;h.ref=old.ref||h.ref;
   h.manual=Object.fromEntries(Object.entries(old.manual||{}).filter(([k])=>linear(k)||!changed));
   return h;

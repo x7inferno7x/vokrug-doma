@@ -28,6 +28,9 @@
   check(judge(partial.metro,20,true).state==='unk','no verdict with partial coverage');
   const h2=decodeHome({...multiple,report:ranged,date:'28.12.2026'});
   check(h2.report.metro.high===ranged.metro.high&&h2.report.metro.exact,'range survives storage');
+  const second=routeFor({...h2,selectedEntry:2},'metro');
+  check(second.goalId===11&&second.osm!==h2.report.metro.osm&&second.exact,'switch destination');
+  check(assess({...h2,selectedEntry:1},'metro',{on:true,v:10}).state==='yes','exact entry passes');
   const snapped=[road([10,11],[v(-120,-8),v(120,-8)]),gate(11)];
   const joined=calculate(home,snapped).metro;
   check(joined.gap>7.9&&joined.gap<8.1&&!joined.exact,'snap between vertices');

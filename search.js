@@ -133,7 +133,7 @@ function search(fresh=false) {
 function choose(i){
   const h=found[i];if(!h||!hasSpace(h))return;
   const old=homes[existingIndex(h)];
-  draftHome={...h,manual:{},entry:h.entries.find(e=>e.id===old?.entry)?.id||null};
+  draftHome={...h,manual:{},entry:h.entries.find(e=>e.id===activeEntry(old))?.id||null};
   const entries=h.entries.map((e,j)=>'<option value="'+e.id+'" '+(draftHome.entry===e.id?'selected':'')+'>Точка '+(j+1)+(e.ref?' · '+esc(e.ref):'')+'</option>').join('');
   showDialog(h.address,(duplicates(found,h)?'<p class="notice">'+esc(buildingInfo(h))+'. Проверь нужный дом по ссылке на карту.</p>':'')+(h.precise?'':'<p class="error">Номер отличается от введённого. Убедись, что это нужный корпус.</p>')+
     '<div id="plan">'+diagram(h,[],draftHome.entry)+'</div><p>'+osm(h.kind+'/'+h.id,'Проверить контур на карте')+'</p>'+
@@ -189,6 +189,9 @@ function computeMap(home,elements,light,signal) {
 function loadReport(light=false) {
   const h={...draftHome};
   if(!h.id||!hasSpace(h))return;
+  // A chosen start is a view over all paths, including after an online refresh.
+  h.selectedEntry=h.entry;
+  delete h.entry;
   const old=homes[existingIndex(h)];
   if(light&&old?.report&&!old.light){$('results').textContent='Полный расчёт уже сохранён. Обнови его через карточку дома.';return;}
   $('modal').close();
