@@ -33,4 +33,5 @@ if use_jsc:
     subprocess.run([sys.executable,'pilot/verify.py'],cwd=ROOT,check=True)
 else:
     subprocess.run(['node','scripts/replay.cjs'],cwd=ROOT,check=True)
+    subprocess.run(['node','scripts/audit.cjs'],cwd=ROOT,check=True)
 subprocess.run([sys.executable, 'scripts/build.py'],cwd=ROOT,check=True)

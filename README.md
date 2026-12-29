@@ -4,7 +4,7 @@
 
 **MVP 0.6.0** · JavaScript · OpenStreetMap · Web Workers · Safari Web Extension
 
-[Результаты пилота](pilot/REPORT_RU.md) · [50 адресов и расчёты](pilot/results.csv) · [Методика](docs/guide.md) · [План до финальной версии 0.8](ROADMAP.md)
+[Результаты пилота](pilot/REPORT_RU.md) · [Проверка данных для 0.7](pilot/control/README.md) · [50 адресов и расчёты](pilot/results.csv) · [Методика](docs/guide.md) · [План до финальной версии 0.8](ROADMAP.md)
 
 ## Один адрес, два разных ответа
 

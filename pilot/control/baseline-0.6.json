@@ -1,0 +1,93 @@
+{
+  "homes": 38,
+  "targets": {
+    "park": {
+      "homes": 21,
+      "missing": 17,
+      "objects": 4,
+      "fastestBoundary": 19,
+      "routes": 89,
+      "byFinish": {
+        "boundary": 80,
+        "gate": 9,
+        "door": 0,
+        "unknown": 0
+      },
+      "mixed": [
+        "Фрунзенская набережная, 24"
+      ]
+    },
+    "school": {
+      "homes": 4,
+      "missing": 34,
+      "objects": 1,
+      "fastestBoundary": 0,
+      "routes": 22,
+      "byFinish": {
+        "boundary": 0,
+        "gate": 0,
+        "door": 22,
+        "unknown": 0
+      },
+      "mixed": []
+    },
+    "clinic": {
+      "homes": 2,
+      "missing": 36,
+      "objects": 1,
+      "fastestBoundary": 0,
+      "routes": 2,
+      "byFinish": {
+        "boundary": 0,
+        "gate": 0,
+        "door": 2,
+        "unknown": 0
+      },
+      "mixed": []
+    }
+  },
+  "metro": [
+    {
+      "minutes": 10,
+      "strict": {
+        "yes": 2,
+        "unk": 36,
+        "no": 0
+      },
+      "scenario": {
+        "yes": 25,
+        "unk": 2,
+        "no": 11
+      },
+      "near": [
+        "Фрунзенская набережная, 16 к1",
+        "Фрунзенская набережная, 24",
+        "Митинская улица, 10",
+        "Митинская улица, 10 к1",
+        "Митинская улица, 12",
+        "Первомайская улица, 5 к1",
+        "Первомайская улица, 7 к1",
+        "Ленинградский проспект, 5 с2"
+      ],
+      "crosses": [
+        "Митинская улица, 10 к1",
+        "Ленинградский проспект, 5 с2"
+      ]
+    },
+    {
+      "minutes": 15,
+      "strict": {
+        "yes": 2,
+        "unk": 36,
+        "no": 0
+      },
+      "scenario": {
+        "yes": 32,
+        "unk": 0,
+        "no": 6
+      },
+      "near": [],
+      "crosses": []
+    }
+  ]
+}
