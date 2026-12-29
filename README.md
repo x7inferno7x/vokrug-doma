@@ -4,7 +4,7 @@
 
 **MVP 0.5.0** · JavaScript · OpenStreetMap · Web Workers · Safari Web Extension
 
-[Результаты пилота](pilot/REPORT_RU.md) · [50 адресов и расчёты](pilot/results.csv) · [Методика](docs/guide.md) · [План развития](ROADMAP.md)
+[Результаты пилота](pilot/REPORT_RU.md) · [50 адресов и расчёты](pilot/results.csv) · [Методика](docs/guide.md) · [План до финальной версии 0.8](ROADMAP.md)
 
 ## Один адрес, два разных ответа
 
@@ -59,4 +59,4 @@ python3 scripts/check.py
 
 ## Данные
 
-Карты и производные геоданные — [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Срез от 28 декабря 2026 года, список улиц, ссылки на источники и ограничения содержатся в [отчёте](pilot/REPORT_RU.md). Отдельные справочные сведения о домах приведены в [руководстве](docs/guide.md). Для публичного сервиса с постоянной нагрузкой потребуется отдельная инфраструктура данных.
+Карты и производные геоданные — [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Срез от 28 декабря 2026 года, список улиц, ссылки на источники и ограничения содержатся в [отчёте](pilot/REPORT_RU.md). Отдельные справочные сведения о домах приведены в [руководстве](docs/guide.md). Сохранённые примеры работают локально. Доступность поиска новых адресов зависит от внешнего сервиса Overpass.
