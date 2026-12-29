@@ -1,5 +1,6 @@
 'use strict';
 // Runs inside each isolated frame of the browser test page, after the app starts.
+(async()=>{
 try{
 const problems=[];
 let net=0;
@@ -12,6 +13,18 @@ function widths(stage){
 const q=s=>document.querySelector(s);
 const change=(el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))};
 const openHouse=a=>{$('addr').value=a;$('addr').dispatchEvent(new Event('input'));q('#suggestions [data-act=offline]').click()};
+expect(examples&&profile.metro.v===10&&!estimates&&homes[0]?.address==='Митинская улица, 10 к1','first run');
+expect($('status').textContent.includes('точку 2'),'walkthrough');
+widths('first');
+const choice=q('#grid select[data-start="0"]');
+change(choice,choice.options[2].value);
+q('[data-act=scenario]').click();
+expect($('status').textContent.includes('18 с в запасе')&&q('.headActions .yes'),'quick decision');
+const backup=JSON.stringify(archive({homes,profile,estimates},true));
+q('[data-act="examples"]').click();
+expect(!estimates&&!activeEntry(homes[0]),'demo reset');
+const restored=decodeState(JSON.parse(backup),true);
+expect(restored.estimates&&restored.homes[0].selectedEntry===restored.homes[0].entries[1].id,'restore');
 homes=[];examples=false;profile=defaults();estimates=false;controls();render(false);
 openHouse('Митинская, 10 к1');openHouse('Митинская, 12');
 add(decodeHome(offline.find(h=>h.entries.length>4&&existingIndex(h)<0)));
@@ -45,5 +58,11 @@ widths('gate');$('modal').close();select(0);
 q('[data-act=metric][data-k=school]').click();
 expect(q('#body').textContent.includes('Вход в корпус'),'building');widths('school');$('modal').close();
 expect(net===0,'network');
+const before=JSON.stringify(homes);
+$('addr').value='Тверская, 1';$('go').click();
+await new Promise(resolve=>setTimeout(resolve,100));
+expect(net===1&&$('results').textContent.includes('Сравнение сохранено')&&JSON.stringify(homes)===before,'offline recovery');
+widths('error');
 parent.postMessage({w:innerWidth,msg:problems.join(', ')||'ОК'},'*');
 }catch(err){parent.postMessage({w:innerWidth,msg:String(err)+' '+err.line},'*')}
+})();

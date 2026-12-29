@@ -1,5 +1,5 @@
 'use strict';
-const releaseVersion='0.7.0';
+const releaseVersion='0.8.0';
 const knownKeys=rules.map(r=>r[0]);
 const validId=x=>Number.isSafeInteger(x)&&x>0;
 function invalid() {throw Error('Структура данных не соответствует формату «Вокруг дома». Сравнение не изменено.');}
@@ -147,7 +147,7 @@ function decodeHome(h,publicOnly=false) {
 function decodeState(data,asImport=false) {
   if(!data||!Array.isArray(data.homes)||data.homes.length>3) invalid();
   const publicOnly=asImport&&data.format!=='vokrug-personal';
-  if(asImport&&(!['0.2.0','0.3.0','0.4.0','0.5.0','0.6.0',releaseVersion].includes(data.version)||!data.homes.length))invalid();
+  if(asImport&&(!['0.2.0','0.3.0','0.4.0','0.5.0','0.6.0','0.7.0',releaseVersion].includes(data.version)||!data.homes.length))invalid();
   const homes=data.homes.map(h=>decodeHome(h,publicOnly));
   if(homes.some((h,i)=>homes.slice(i+1).some(a=>sameBuilding(a,h))))invalid();
   const profile=defaults();

@@ -109,7 +109,7 @@ document.addEventListener('click',e=>{
     }
     case 'scenario':estimates=!estimates;$('est').checked=estimates;render();break;
     case 'drop':undoableRemove(null);break;
-    case 'examples':stop();undoEntry=null;examplesPair();render();break;
+    case 'examples':stop();undoEntry=null;examplesPair();controls();render();break;
     case 'remove':undoableRemove(+i);break;
     case 'focus':$('addr').focus();break;
     case 'stop':stop();break;
@@ -135,6 +135,7 @@ async function init() {
     if(saved.draft){draft=saved.draft;await local.remove('draft');}
     if(saved[key])data=decodeState(JSON.parse(saved[key]));
   } catch {failed=true;}
+  if(data?.examples&&!data.homes.length)data.examples=false;
   if(data?.homes && data.profile)({homes,profile,estimates,examples}=data);
   else if(!draft)examplesPair();
   $('addr').value=draft;
@@ -174,7 +175,7 @@ async function init() {
 function manageData(){
   pendingImport=null;
   const data={homes,profile,estimates};
-  showDialog('Мои данные','<h3>Сохранить сравнение</h3><p>Личная копия содержит условия, адреса, подписи и ручные замеры. В выгрузке карты только расчёты, точки входа и адреса.</p><div id="downloads" class="actions"></div><hr><h3>Восстановить из JSON</h3><p class="sub">Можно открыть личную копию или экспорт карты версий 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0 и 0.7.0. При загрузке карты условия возвращаются к исходным.</p><label>Локальный файл<input id="source" type="file" accept=".json,application/json"></label><div id="preview" aria-live="polite"></div>');
+  showDialog('Мои данные','<h3>Сохранить сравнение</h3><p>Личная копия содержит условия, адреса, подписи и ручные замеры. В выгрузке карты только расчёты, точки входа и адреса.</p><div id="downloads" class="actions"></div><hr><h3>Восстановить из JSON</h3><p class="sub">Можно открыть личную копию или экспорт карты версий 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0 и 0.8.0. При загрузке карты условия возвращаются к исходным.</p><label>Локальный файл<input id="source" type="file" accept=".json,application/json"></label><div id="preview" aria-live="polite"></div>');
   for(const personal of [true,false]){
     const json=archive(data,personal);
     if(!json.homes.length)continue;

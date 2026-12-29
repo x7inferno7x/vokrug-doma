@@ -1,4 +1,4 @@
-"""Run the same seven test groups on macOS or Node and check the final builds."""
+"""Run the same eight test groups on macOS or Node and check the final builds."""
 from pathlib import Path
 import subprocess
 import shutil
@@ -14,7 +14,8 @@ groups = [
     ('tests/popup-fixture.js addresses.js popup.js tests/popup-test.js', 'popup checks passed'),
     (common + 'offline.js insights.js compare.js search.js tests/pilot.js', 'pilot checks passed'),
     (common + 'offline.js insights.js compare.js tests/entrances.js', 'entrance checks passed'),
-    (common + 'offline.js insights.js compare.js tests/reliability.js', 'reliability checks passed')
+    (common + 'offline.js insights.js compare.js tests/reliability.js', 'reliability checks passed'),
+    (common + 'offline.js insights.js compare.js tests/demo.js', 'demo checks passed')
 ]
 use_jsc = JSC.exists() and '--node' not in sys.argv
 if not use_jsc and not shutil.which('node'):

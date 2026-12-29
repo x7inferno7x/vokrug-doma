@@ -178,3 +178,19 @@ article,.finder,.board>*,#grid,.matrix{min-width:0}
 .startPicker{display:block;margin-top:10px;font-size:12px;font-weight:500;color:var(--muted)}
 .startPicker select{display:block;margin-top:4px;max-width:100%;padding:8px;font-size:14px;font-weight:500;color:var(--green);background:#f4faf6;border-color:#bed6cd}
 @media(max-width:740px){.startPicker select{font-size:16px;min-height:44px}}
+
+.samples>div{display:flex;gap:16px;flex-wrap:wrap}
+.samples button{min-height:28px}
+.banner button{background:#d5ffbc;color:#153d36;font-weight:650;min-height:42px}
+.banner button:hover{background:#e5ffd7}
+.banner h2{line-height:1.16}
+.banner p{font-size:14px}
+.startPicker select{min-height:40px}
+@media(min-width:1100px){
+  .head{margin:20px 0 14px}.finder{padding-bottom:10px}
+  .samples{margin:0 2px 6px}.viewbar{margin:14px 0 10px}
+}
+@media(max-width:740px){
+  .samples{gap:3px}.samples>div{width:100%;justify-content:space-between}
+  .startPicker select{min-height:44px}.banner button{width:100%}
+}

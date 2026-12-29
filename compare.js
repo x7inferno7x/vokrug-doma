@@ -6,7 +6,7 @@ const osm=(id,label)=>link('https://www.openstreetmap.org/'+id,label);
 const badge={yes:'Подходит',no:'Не подходит',unk:'Уточнить',off:'Без условий'};
 const btn=(text,act,i='',k='',style='link')=>'<button type="button" class="'+style+'" data-act="'+act+'" data-i="'+i+'" data-k="'+k+'">'+esc(text)+'</button>';
 const local=globalThis.browser?.storage?.local || globalThis.chrome?.storage?.local;
-const key='vokrug-v7',olderKeys=['vokrug-v6','vokrug-v5','vokrug-v4','vokrug-v3','vokrug-v2'];
+const key='vokrug-v8',olderKeys=['vokrug-v7','vokrug-v6','vokrug-v5','vokrug-v4','vokrug-v3','vokrug-v2'];
 let activeOnly=false;
 let undoEntry=null;
 let homes=[],profile=defaults(),estimates=false,examples=false,found=[],active=null,serial=0,revision=0,lookup=[],draftHome;
@@ -108,20 +108,33 @@ function render(persist=true) {
   const states=homes.map(h=>evaluate(h,profile,estimates));
   const n=homes.length;
   const {counts,headline}=summary(states);
-  const note=statusText(states);
+  const demo=examples&&homes.length===2&&homes[0].address==='Митинская улица, 10 к1'&&
+    homes[1].address==='Митинская улица, 12'&&enabled.length===1&&profile.metro.on&&profile.metro.v===10;
+  const note=demo?demoHint(states):statusText(states);
   $('showAll').setAttribute('aria-pressed',String(!activeOnly));
   $('showActive').setAttribute('aria-pressed',String(activeOnly));
   $('showAll').parentElement.parentElement.hidden=!n;
-  const detail=examples?'<div class="samples"><span>Примеры заменятся при добавлении своего адреса</span>'+btn('Убрать примеры','drop')+'</div>':'';
-  $('status').innerHTML=n?detail+'<section class="banner"><div><div class="eyebrow">'+(estimates?'Сценарий по карте':'Строгая оценка')+'</div><h2>'+headline+'</h2><p>'+note+'</p></div>'+
+  const detail=examples?'<div class="samples"><span>Пример без сети · новый адрес заменит оба дома</span><div>'+btn('Начать заново','examples')+btn('Убрать примеры','drop')+'</div></div>':'';
+  $('status').innerHTML=n?detail+'<section class="banner"><div><div class="eyebrow">'+(estimates?'Сценарий по карте':'Строгая оценка')+'</div><h2>'+(demo&&!activeEntry(homes[0])?'До метро за 10 минут?':headline)+'</h2><p>'+esc(note)+'</p></div>'+
    (examples?btn(estimates?'Строгая оценка':'Сценарий по карте','scenario'):n<3?btn('+ Добавить дом','focus'):'')+'</section>':'';
   const scroll=$('grid').firstElementChild?.scrollLeft||0;
-  $('grid').innerHTML=n?matrix(states):'<section class="blank"><h2>С какого дома начнём?</h2><p>Введи адрес в Москве или сравни два дома на Ленинградском проспекте. Можно заполнить замеры вручную без интернета.</p>'+btn('Открыть два примера','examples','','','soft')+'</section>';
+  $('grid').innerHTML=n?matrix(states):'<section class="blank"><h2>С какого дома начнём?</h2><p>Введи московский адрес или сравни два дома на Митинской улице без сети. Можно заполнить замеры вручную без интернета.</p>'+btn('Открыть два примера','examples','','','soft')+'</section>';
   $('grid').firstElementChild.scrollLeft=scroll;
   if(persist)storeState();
 }
+function demoHint(states){
+  const first=states[0].rows.find(r=>r.key==='metro');
+  const h=homes[0],id=activeEntry(h);
+  if(!id)return 'В доме 10 к1 время зависит от подъезда. Выбери точку 2 под адресом и сравни её с точкой 1.';
+  const n=h.entries.findIndex(e=>e.id===id)+1;
+  const delta=first.value-first.limit;
+  const difference=delta===0?'ровно на границе':display('metro',Math.abs(delta)).trim()+(delta>0?' сверх лимита':' в запасе');
+  return 'Дом 10 к1, точка '+n+' — '+difference+'. '+(estimates?'Подход до дорожки не включён. Нажми на время для проверки пути.':'Подход до дорожки не учтён. Включи «Сценарий по карте», чтобы проверить условие без него.');
+}
 function examplesPair() {
-  homes=[9,10].map(n=>decodeHome(offline.find(h=>h.address==='Ленинградский проспект, '+n)));examples=true;
+  homes=['10 к1','12'].map(n=>decodeHome(offline.find(h=>h.address==='Митинская улица, '+n)));
+  profile=defaults();profile.rail.on=false;profile.metro.v=10;
+  estimates=false;examples=true;activeOnly=false;
 }
 function diagram(h,path=[],entry=null,from=null) {
   if(!h.outline)return '';

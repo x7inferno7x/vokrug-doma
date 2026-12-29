@@ -13,7 +13,7 @@
 <button class="primary" id="go">Найти дом</button>
 <button type="button" class="soft" id="catalog">Справочник</button>
 </form>
-<div class="privacy">Без номера квартиры. Overpass получит улицу и номер дома. Твои условия остаются на устройстве.</div>
+<div class="privacy">В справочнике 38 домов без сети. Кнопка «Найти дом» отправит улицу и номер дома в Overpass. Квартиру не указывай.</div>
 <div id="suggestions"></div>
 <div id="results" aria-live="polite"></div>
 </section>
@@ -21,7 +21,7 @@
 <aside><button class="toggleFilters" id="toggleFilters" aria-expanded="false" aria-controls="conditions">Мои условия</button><div id="conditions"><div class="row"><h2>Мои условия</h2><button class="link" id="reset">Сбросить</button></div>
 <div id="filters"></div>
 <div class="mode"><label class="scenario"><input type="checkbox" id="est">Сценарий по карте</label>
-<p class="sub">Доверять расстояниям на карте и оценке пути до метро. Если вход не выбран и путь не найден, использовать справочник. Пропуски по подъездам останутся видны.</p></div>
+<p class="sub">Считать найденные пути до метро и линии на карте полными. Звёздочка отмечает выводы, зависящие от этой оценки.</p></div>
 </div></aside>
 <article>
 <div id="status" aria-live="polite"></div>
@@ -29,7 +29,7 @@
 <div id="grid"></div>
 </article>
 </div>
-<footer><span>Вокруг дома · 0.7.0</span><a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">© OpenStreetMap contributors · ODbL</a></footer>
+<footer><span>Вокруг дома · 0.8.0</span><a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">© OpenStreetMap contributors · ODbL</a></footer>
 </main>
 <dialog id="modal" aria-labelledby="caption"><form method="dialog"><button class="close" aria-label="Закрыть">×</button></form><div id="body"></div></dialog>
 <script src="directory.js"></script><script src="snapshot.js"></script><script src="offline.js"></script><script src="addresses.js"></script><script src="engine.js"></script><script src="routes.js"></script><script src="state.js"></script><script src="insights.js"></script><script src="compare.js"></script><script src="search.js"></script><script src="dialogs.js"></script>
