@@ -31,6 +31,7 @@ for files, marker in groups:
         sys.exit('Failed group: ' + files)
 if use_jsc:
     subprocess.run([sys.executable,'pilot/verify.py'],cwd=ROOT,check=True)
+    subprocess.run([sys.executable,'pilot/control/verify.py'],cwd=ROOT,check=True)
 else:
     subprocess.run(['node','scripts/replay.cjs'],cwd=ROOT,check=True)
     subprocess.run(['node','scripts/audit.cjs'],cwd=ROOT,check=True)

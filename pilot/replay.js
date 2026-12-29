@@ -46,7 +46,7 @@ function replay(study){
       try{
         const features=scopedElements(home,group.elements);
         const report=calculate(home,features);
-        rec.home=decodeHome({...home,report,date:'28.12.2026',timestamp:group.osm3s.timestamp_osm_base});
+        rec.home=decodeHome({...home,report,date:study.date||'28.12.2026',timestamp:group.osm3s.timestamp_osm_base});
         rec.verdict=evaluate(rec.home,defaults()).state;
         rec.scenario=evaluate(rec.home,defaults(),true).state;
       }catch(e){rec.issue=e.message;}

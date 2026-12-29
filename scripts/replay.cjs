@@ -25,3 +25,12 @@ function same(a,b,path) {
 }
 same(actual,expected,'pilot');
 console.log('OK: 50 addresses, 38 reports match offline.js');
+
+// Reuse the same algorithm with a different sample, in a fresh JS context.
+const control = JSON.parse(zlib.gunzipSync(fs.readFileSync('pilot/control/map.json.gz')));
+const expectedControl = JSON.parse(fs.readFileSync('pilot/control/holdout-0.6.json','utf8'));
+const modules = files.map(name=>name==='pilot/sample'?'pilot/control/sample':name)
+  .concat(['pilot/control/audit','pilot/control/measure']);
+const source = modules.map(name=>fs.readFileSync(name+'.js','utf8')).join('\n;\n');
+const stats = vm.runInNewContext(source+'\n;checkControl(control,expectedControl)',{control,expectedControl});
+console.log('Control verified:',expectedControl.facts.length,'addresses,',stats.homes,'single contours');
